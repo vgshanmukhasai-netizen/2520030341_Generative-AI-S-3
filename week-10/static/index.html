@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer Model Comparison</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: white;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #60a5fa;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #aab7c8;
+            margin-bottom: 35px;
+        }
+
+        .panel {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            color: #93c5fd;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #475569;
+            border-radius: 7px;
+            background: #0f172a;
+            color: white;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            border-top: 4px solid #3b82f6;
+            overflow-wrap: anywhere;
+        }
+
+        .card h3 {
+            color: #60a5fa;
+        }
+
+        .time {
+            color: #4ade80;
+            font-size: 14px;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        #status {
+            color: #fbbf24;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Transformer Model Comparison</h1>
+
+    <p class="subtitle">
+        Experiment 10 | BERT vs DistilGPT-2 vs Flan-T5
+    </p>
+
+    <div class="panel">
+
+        <h2>Test Your Models</h2>
+
+        <label>BERT Input (Include [MASK])</label>
+        <input id="bert" value="The data structure that uses LIFO order is a [MASK].">
+
+        <label>Question / Text for GPT-2 and Flan-T5</label>
+        <textarea id="text" rows="3">Which data structure uses LIFO order?</textarea>
+
+        <label>Optional Context</label>
+        <textarea id="context" rows="2" placeholder="Enter additional context..."></textarea>
+
+        <button onclick="compareModels()">Compare Models</button>
+        <button onclick="goldenTest()">Run Golden Test</button>
+
+        <p id="status"></p>
+
+    </div>
+
+    <div class="results" id="results"></div>
+
+</div>
+
+<script>
+
+async function compareModels() {
+
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+
+    status.innerText = "Loading and comparing models...";
+    results.innerHTML = "";
+
+    try {
+
+        const response = await fetch("/compare", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                bert_text: document.getElementById("bert").value,
+                text: document.getElementById("text").value,
+                context: document.getElementById("context").value
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("API request failed");
+        }
+
+        const data = await response.json();
+
+        results.innerHTML = `
+            <div class="card">
+                <h3>BERT</h3>
+                <pre>${JSON.stringify(data.bert, null, 2)}</pre>
+                <p class="time">Time: ${data.bert_ms} ms</p>
+            </div>
+
+            <div class="card">
+                <h3>DistilGPT-2</h3>
+                <pre>${data.gpt2}</pre>
+                <p class="time">Time: ${data.gpt2_ms} ms</p>
+            </div>
+
+            <div class="card">
+                <h3>Flan-T5</h3>
+                <pre>${data.flan}</pre>
+                <p class="time">Time: ${data.flan_ms} ms</p>
+            </div>
+        `;
+
+        status.innerText = "Comparison completed successfully!";
+
+    } catch (error) {
+        status.innerText = "Error: " + error.message;
+    }
+}
+
+
+async function goldenTest() {
+
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+
+    status.innerText = "Running golden test...";
+
+    try {
+
+        const response = await fetch("/golden");
+        const data = await response.json();
+
+        results.innerHTML = `
+            <div class="card">
+                <h3>Model Scores</h3>
+                <p>BERT: ${data.score.bert}/${data.total}</p>
+                <p>DistilGPT-2: ${data.score.gpt2}/${data.total}</p>
+                <p>Flan-T5: ${data.score.flan}/${data.total}</p>
+            </div>
+
+            <div class="card" style="grid-column: 1/-1">
+                <h3>Detailed Results</h3>
+                <pre>${JSON.stringify(data.rows, null, 2)}</pre>
+            </div>
+        `;
+
+        status.innerText = "Golden test completed!";
+
+    } catch (error) {
+        status.innerText = "Error: " + error.message;
+    }
+}
+
+</script>
+
+</body>
+</html>
