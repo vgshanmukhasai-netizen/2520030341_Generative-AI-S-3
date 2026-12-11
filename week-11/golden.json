@@ -1,0 +1,14 @@
+[
+    {
+        "question": "What is artificial intelligence?",
+        "answer": "Artificial intelligence is the ability of machines to perform tasks that normally require human intelligence."
+    },
+    {
+        "question": "What is machine learning?",
+        "answer": "Machine learning is a branch of artificial intelligence that enables computers to learn from data."
+    },
+    {
+        "question": "What is deep learning?",
+        "answer": "Deep learning is a subset of machine learning that uses neural networks."
+    }
+]
